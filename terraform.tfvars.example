@@ -1,0 +1,220 @@
+# Terraform Variables Example - Azure Landing Zone
+# Copy this file to terraform.tfvars and customize for your environment
+
+# Resource Groups
+resource_groups = {
+  "hub" = {
+    location = "eastus"
+  }
+  "spoke1" = {
+    location = "eastus"
+  }
+  "spoke2" = {
+    location = "westus2"
+  }
+}
+
+# Virtual Networks with Subnets
+virtual_networks = {
+  "hub" = {
+    resource_group_key = "hub"
+    address_space      = ["10.0.0.0/16"]
+    subnets = {
+      "AzureBastionSubnet" = {
+        address_prefix = "10.0.1.0/26"
+      }
+      "gateway" = {
+        address_prefix = "10.0.2.0/24"
+      }
+      "shared" = {
+        address_prefix = "10.0.10.0/24"
+      }
+    }
+  }
+  "spoke1" = {
+    resource_group_key = "spoke1"
+    address_space      = ["10.1.0.0/16"]
+    subnets = {
+      "web" = {
+        address_prefix = "10.1.1.0/24"
+      }
+      "app" = {
+        address_prefix = "10.1.2.0/24"
+      }
+      "data" = {
+        address_prefix = "10.1.3.0/24"
+      }
+    }
+  }
+  "spoke2" = {
+    resource_group_key = "spoke2"
+    address_space      = ["10.2.0.0/16"]
+    subnets = {
+      "web" = {
+        address_prefix = "10.2.1.0/24"
+      }
+      "app" = {
+        address_prefix = "10.2.2.0/24"
+      }
+      "data" = {
+        address_prefix = "10.2.3.0/24"
+      }
+    }
+  }
+}
+
+# Network Security Groups
+network_security_groups = {
+  "hub-default" = {
+    resource_group_key = "hub"
+    rules = {
+      "AllowSSH" = {
+        priority                   = 100
+        direction                  = "Inbound"
+        access                     = "Allow"
+        protocol                   = "Tcp"
+        source_port_range          = "*"
+        destination_port_range     = "22"
+        source_address_prefix      = "10.0.0.0/8"
+        destination_address_prefix = "*"
+      }
+      "AllowRDP" = {
+        priority                   = 110
+        direction                  = "Inbound"
+        access                     = "Allow"
+        protocol                   = "Tcp"
+        source_port_range          = "*"
+        destination_port_range     = "3389"
+        source_address_prefix      = "10.0.0.0/8"
+        destination_address_prefix = "*"
+      }
+    }
+  }
+  "spoke1-web" = {
+    resource_group_key = "spoke1"
+    rules = {
+      "AllowHTTP" = {
+        priority                   = 100
+        direction                  = "Inbound"
+        access                     = "Allow"
+        protocol                   = "Tcp"
+        source_port_range          = "*"
+        destination_port_range     = "80"
+        source_address_prefix      = "*"
+        destination_address_prefix = "*"
+      }
+      "AllowHTTPS" = {
+        priority                   = 110
+        direction                  = "Inbound"
+        access                     = "Allow"
+        protocol                   = "Tcp"
+        source_port_range          = "*"
+        destination_port_range     = "443"
+        source_address_prefix      = "*"
+        destination_address_prefix = "*"
+      }
+    }
+  }
+}
+
+# NSG to Subnet Associations
+nsg_subnet_associations = {
+  "hub-shared" = {
+    vnet_key   = "hub"
+    subnet_key = "shared"
+    nsg_key    = "hub-default"
+  }
+  "spoke1-web" = {
+    vnet_key   = "spoke1"
+    subnet_key = "web"
+    nsg_key    = "spoke1-web"
+  }
+}
+
+# Virtual Machines
+virtual_machines = {
+  "hub-jumpbox" = {
+    resource_group_key = "hub"
+    vnet_key           = "hub"
+    subnet_key         = "shared"
+    vm_size            = "Standard_B2ms"
+    admin_username     = "azureadmin"
+    ssh_public_key     = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ..."
+    os_disk_size_gb    = 64
+  }
+  "spoke1-web01" = {
+    resource_group_key = "spoke1"
+    vnet_key           = "spoke1"
+    subnet_key         = "web"
+    vm_size            = "Standard_B2ms"
+    admin_username     = "azureadmin"
+    ssh_public_key     = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ..."
+    os_disk_size_gb    = 64
+  }
+  "spoke2-web01" = {
+    resource_group_key = "spoke2"
+    vnet_key           = "spoke2"
+    subnet_key         = "web"
+    vm_size            = "Standard_B2ms"
+    admin_username     = "azureadmin"
+    ssh_public_key     = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ..."
+    os_disk_size_gb    = 64
+  }
+}
+
+# Azure Bastion Hosts
+bastion_hosts = {
+  "hub" = {
+    resource_group_key = "hub"
+    vnet_key           = "hub"
+  }
+}
+
+# VNet Peerings
+vnet_peerings = {
+  "hub-to-spoke1" = {
+    resource_group_key           = "hub"
+    source_vnet_key              = "hub"
+    remote_vnet_key              = "spoke1"
+    allow_virtual_network_access = true
+    allow_forwarded_traffic      = true
+    allow_gateway_transit        = false
+    use_remote_gateways          = false
+  }
+  "spoke1-to-hub" = {
+    resource_group_key           = "spoke1"
+    source_vnet_key              = "spoke1"
+    remote_vnet_key              = "hub"
+    allow_virtual_network_access = true
+    allow_forwarded_traffic      = true
+    allow_gateway_transit        = false
+    use_remote_gateways          = false
+  }
+  "hub-to-spoke2" = {
+    resource_group_key           = "hub"
+    source_vnet_key              = "hub"
+    remote_vnet_key              = "spoke2"
+    allow_virtual_network_access = true
+    allow_forwarded_traffic      = true
+    allow_gateway_transit        = false
+    use_remote_gateways          = false
+  }
+  "spoke2-to-hub" = {
+    resource_group_key           = "spoke2"
+    source_vnet_key              = "spoke2"
+    remote_vnet_key              = "hub"
+    allow_virtual_network_access = true
+    allow_forwarded_traffic      = true
+    allow_gateway_transit        = false
+    use_remote_gateways          = false
+  }
+}
+
+# Global Tags
+tags = {
+  Environment = "Production"
+  ManagedBy   = "Terraform"
+  Project     = "AzureLandingZone"
+  CostCenter  = "IT-Infrastructure"
+  Owner       = "Platform-Team"
+}
